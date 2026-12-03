@@ -144,9 +144,18 @@ function render() {
   if (cheapR) sum += `Ritorno più economico: <b>${eur(cheapR.p)}</b> (${new Date(cheapR.d + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}).`;
   const anyFlight = cells.some(c => c.flight && c.flight.price != null);
   if (!anyFlight) sum += `<br><span class="note">✈ I prezzi dei voli stanno arrivando: per ora il confronto è solo sul treno.</span>`;
-  else if (VIEW === 'best' && wins.flight + wins.train) sum += `<br>Vince il treno ${wins.train} volte, l'aereo ${wins.flight}.`;
+  else {
+    const fl = cells.filter(c => c.flight && c.flight.price != null && c.date >= today);
+    const ch = fl.reduce((m, c) => !m || c.flight.price < m.flight.price ? c : m, null);
+    if (ch) sum += `<br>✈ Voli controllati: <b>${fl.length}</b>, il più economico <b>${eur(ch.flight.price)}</b> (${new Date(ch.date + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}).${VIEW !== 'flight' ? ' <a href="#" id="goFlight">Vedi i voli</a>' : ''} Se ne aggiungono altri ogni giorno.`;
+  }
+  const nRes = cells.filter(c => c.resale && c.date >= today).length;
+  if (nRes) sum += `<br>🎟 In ${nRes} giorni ci sono biglietti rivenduti su Trovaunposto (tocca il giorno per vederli).`;
+  if (VIEW === 'best' && wins.flight + wins.train) sum += `<br>Vince il treno ${wins.train} volte, l'aereo ${wins.flight}.`;
   if (MODE === 'half_fare' && !DATA.swiss_price_known) sum += `<br><span class="note">Metà-prezzo: il prezzo SBB della parte Chiasso⇄Zürich non è ancora disponibile, quindi per ora vedi i prezzi del biglietto EuroCity intero.</span>`;
   document.getElementById('sum').innerHTML = sum;
+  const gf = document.getElementById('goFlight');
+  if (gf) gf.onclick = e => { e.preventDefault(); VIEW = 'flight'; save(); render(); };
   document.querySelectorAll('.day[data-d]').forEach(el => el.onclick = () => { SEL = el.dataset.d; render(); detail(by[SEL] || {}); });
   if (SEL) detail(by[SEL] || {});
 }
@@ -163,6 +172,7 @@ function legBox(k, c) {
   if (f) h += `<div class="opt"><span>✈ ${esc(f.how)} · ${hm(f.minutes)} porta a porta<br><span class="note">volo con bagaglio a mano${f.extra ? ' + trasferimenti ' + eur(f.extra) : ', aeroporti in auto'}</span></span><span class="p ${w === 'flight' ? 'win' : ''}">${eur(f.price)}</span></div>`;
   else if (c.flight && c.flight.none) h += '<div class="note">✈ nessun volo diretto</div>';
   else h += '<div class="note">✈ volo non ancora controllato</div>';
+  if (c.resale) h += `<div class="opt"><span>🎟 Trovaunposto: ${c.resale.n} bigliett${c.resale.n > 1 ? 'i' : 'o'} rivendut${c.resale.n > 1 ? 'i' : 'o'}<br><span class="note">${esc(c.resale.how)} · controlla il cambio nominativo</span></span><span class="p"><a href="${esc(DATA.tup_url[k].replace('DATE', SEL))}" target="_blank" rel="noopener">da ${eur(c.resale.price)}</a></span></div>`;
   return h + '</div>';
 }
 
