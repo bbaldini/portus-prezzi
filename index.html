@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Portus · Zürich ⇄ Bologna</title>
+<title>Portus — Bologna · Zürich</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#173b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,9 @@
 *{box-sizing:border-box}html,body{margin:0}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
 header{background:linear-gradient(110deg,#0f3d26 0%,#1f2a2a 55%,#8e1d26 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 46px}
-header h1{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:22px}
+.brand{font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:1.5px}
+.scene{display:block;width:100%;height:auto;margin:6px 0 -14px}
 header .sub{opacity:.85;font-size:13px;margin-top:2px}
 .flag{width:22px;height:16px;border-radius:3px;display:inline-block;vertical-align:-2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 main{max-width:1100px;margin:-32px auto 0;padding:0 12px 40px}
@@ -53,8 +55,9 @@ footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
 </head>
 <body>
 <header>
-  <h1>🧭 Portus</h1>
-  <div class="sub"><span id="fromF"></span> <span id="routeTxt"></span> · treno o aereo, il prezzo vero</div>
+  <h1 class="brand">Portus</h1>
+  <div class="sub"><span id="routeTxt"></span> · treno o aereo, al prezzo vero</div>
+  <img class="scene" src="scene.svg" alt="Le Due Torri di Bologna, le Alpi e Zurigo sul lago, con un treno SBB in viaggio verso Zurigo">
 </header>
 <main>
   <div class="card">
@@ -103,8 +106,7 @@ function pick(c) {
 function render() {
   for (const [id, v] of [['segFrom', FROM], ['segMode', MODE], ['segView', VIEW]])
     document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  document.getElementById('fromF').innerHTML = FROM === 'zh' ? FL.ch + ' ⇄ ' + FL.it : FL.it + ' ⇄ ' + FL.ch;
-  document.getElementById('routeTxt').textContent = FROM === 'zh' ? 'Zürich ⇄ Bologna' : 'Bologna ⇄ Zürich';
+    document.getElementById('routeTxt').textContent = FROM === 'zh' ? 'Zürich — Bologna' : 'Bologna — Zürich';
   if (!DATA) return;
   const cells = DATA.modes[MODE] || [], by = {};
   for (const c of cells) (by[c.date] ||= {})[c.dir] = c;
