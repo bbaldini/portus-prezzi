@@ -157,7 +157,7 @@ function legBox(k, c) {
   else h += `<div class="note">🚆 ${c.status === 'not_yet' ? '🚧 Trenitalia non vende ancora questo giorno (di solito per lavori): si ricontrolla ogni giorno' : 'non ancora in vendita'}</div>`;
   if (t && t.beats) h += `<div class="note">con l'abbonamento risparmi ${eur(t.beats - t.price)} sul diretto</div>`;
   if (c.pass_alt) h += `<div class="note">con l'abbonamento: ${eur(c.pass_alt.price)} (${esc(c.pass_alt.how)}), più caro del diretto</div>`;
-  if (f) h += `<div class="opt"><span>✈ ${esc(f.how)} · ${hm(f.minutes)} porta a porta<br><span class="note">volo ${eur(f.fare)} con bagaglio a mano + navette ${eur(f.extra)}</span></span><span class="p ${w === 'flight' ? 'win' : ''}">${eur(f.price)}</span></div>`;
+  if (f) h += `<div class="opt"><span>✈ ${esc(f.how)} · ${hm(f.minutes)} porta a porta<br><span class="note">volo con bagaglio a mano${f.extra ? ' + trasferimenti ' + eur(f.extra) : ', aeroporti in auto'}</span></span><span class="p ${w === 'flight' ? 'win' : ''}">${eur(f.price)}</span></div>`;
   else if (c.flight && c.flight.none) h += '<div class="note">✈ nessun volo diretto</div>';
   else h += '<div class="note">✈ volo non ancora controllato</div>';
   return h + '</div>';
