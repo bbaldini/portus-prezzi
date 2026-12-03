@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portus · Zürich ⇄ Bologna</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Portus">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1f;--mut:#6b6b70;--chip:#ecebe6;--it:#0b7a3e;--ch:#c8102e;--acc:#173b2a;--warn:#b7791f}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+header{background:linear-gradient(110deg,#0f3d26 0%,#1f2a2a 55%,#8e1d26 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 46px}
+header h1{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
+header .sub{opacity:.85;font-size:13px;margin-top:2px}
+.flag{width:22px;height:16px;border-radius:3px;display:inline-block;vertical-align:-2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+main{max-width:1100px;margin:-32px auto 0;padding:0 12px 40px}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+.lbl{font-size:12px;color:var(--mut);margin:0 0 5px}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
+.seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.sum{font-size:13.5px}.sum b{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.month h4{margin:0 0 6px;text-transform:capitalize}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow{font-size:11px;color:var(--mut);text-align:center}
+.day{border-radius:7px;min-height:52px;padding:3px 4px;font-size:11px;background:var(--chip);color:#555;cursor:pointer;position:relative;line-height:1.25}
+.day b{font-size:11px;display:block;margin-bottom:1px}
+.day span{display:block;white-space:nowrap}
+.day.sel{outline:2.5px solid var(--acc);outline-offset:1px}
+.day.past{opacity:.35}
+.day.works{background:repeating-linear-gradient(135deg,var(--chip) 0 5px,#f1e2c4 5px 10px)}
+.pl{font-style:normal;font-size:9px}
+#detail{position:sticky;bottom:0;background:#fff;border-top:3px solid var(--acc);border-radius:14px 14px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.12);padding:12px 14px calc(12px + env(safe-area-inset-bottom));margin:0 -12px;display:none}
+#detail h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+#detail .x{border:0;background:var(--chip);border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+.leg{border-radius:10px;background:var(--bg);padding:8px 10px;margin:6px 0;font-size:13.5px}
+.leg .h{font-weight:600;margin-bottom:3px}
+.opt{display:flex;justify-content:space-between;gap:8px}.opt .p{font-weight:700;white-space:nowrap}
+.win{color:var(--it);font-weight:700}
+.note{font-size:12.5px;color:var(--mut)}
+footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
+.install{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 Portus</h1>
+  <div class="sub"><span id="fromF"></span> <span id="routeTxt"></span> · treno o aereo, il prezzo vero</div>
+</header>
+<main>
+  <div class="card">
+    <p class="lbl">Parto da</p>
+    <div class="seg" id="segFrom"><button data-v="zh">Zürich</button><button data-v="bo">Bologna</button></div>
+    <p class="lbl">Abbonamento svizzero</p>
+    <div class="seg" id="segMode"><button data-v="none">Nessuno</button><button data-v="half_fare">Metà-prezzo</button><button data-v="ga">AG / GA</button></div>
+    <p class="lbl">Mostra</p>
+    <div class="seg" id="segView"><button data-v="best">🏆 Il migliore</button><button data-v="train">🚆 Treno</button><button data-v="flight">✈ Aereo</button></div>
+    <div class="sum" id="sum"></div>
+    <div class="legend">
+      <span><i style="background:#2f9e44"></i>≤ 30 €</span><span><i style="background:#8fc95b"></i>≤ 45 €</span><span><i style="background:#e9c046"></i>≤ 60 €</span>
+      <span><i style="background:#e8874a"></i>≤ 90 €</span><span><i style="background:#d65151"></i>&gt; 90 €</span><span><i style="background:var(--chip)"></i>non ancora in vendita</span>
+      <span>🚧 vendita bloccata (lavori)</span><span>✈ = conviene l'aereo</span>
+    </div>
+  </div>
+  <div class="cal" id="cal"></div>
+  <div id="detail"></div>
+  <footer id="foot"></footer>
+</main>
+<script>
+const FL = {
+  it: '<svg class="flag" viewBox="0 0 3 2"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg>',
+  ch: '<svg class="flag" viewBox="0 0 32 32" style="width:16px;height:16px"><rect width="32" height="32" fill="#da291c"/><rect x="13" y="6" width="6" height="20" fill="#fff"/><rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>'
+};
+const st = JSON.parse(localStorage.getItem('portus-share') || '{}');
+let FROM = st.from || 'zh', MODE = st.mode || 'none', VIEW = st.view || 'best', DATA = null, SEL = null;
+const save = () => localStorage.setItem('portus-share', JSON.stringify({from: FROM, mode: MODE, view: VIEW}));
+const eur = v => v == null ? '–' : v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+const hm = m => m ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : '';
+const col = p => p == null ? null : p <= 30 ? '#2f9e44' : p <= 45 ? '#8fc95b' : p <= 60 ? '#e9c046' : p <= 90 ? '#e8874a' : '#d65151';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// dati: 'out' = Bologna→Zürich, 'ret' = Zürich→Bologna. Per chi parte da Zurigo l'andata è 'ret'.
+const legs = () => FROM === 'zh' ? ['ret', 'out'] : ['out', 'ret'];
+const legName = k => k === 'out' ? `${FL.it} Bologna → ${FL.ch} Zürich` : `${FL.ch} Zürich → ${FL.it} Bologna`;
+
+function pick(c) {
+  if (!c) return null;
+  const t = c.train && c.train.price != null ? c.train : null, f = c.flight && c.flight.price != null ? c.flight : null;
+  if (VIEW === 'train') return t ? {p: t.price, k: 'train'} : null;
+  if (VIEW === 'flight') return f ? {p: f.price, k: 'flight'} : null;
+  const w = c.winner && c[c.winner] && c[c.winner].price != null ? c.winner : (t ? 'train' : f ? 'flight' : null);
+  return w ? {p: c[w].price, k: w} : null;
+}
+
+function render() {
+  for (const [id, v] of [['segFrom', FROM], ['segMode', MODE], ['segView', VIEW]])
+    document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.getElementById('fromF').innerHTML = FROM === 'zh' ? FL.ch + ' ⇄ ' + FL.it : FL.it + ' ⇄ ' + FL.ch;
+  document.getElementById('routeTxt').textContent = FROM === 'zh' ? 'Zürich ⇄ Bologna' : 'Bologna ⇄ Zürich';
+  if (!DATA) return;
+  const cells = DATA.modes[MODE] || [], by = {};
+  for (const c of cells) (by[c.date] ||= {})[c.dir] = c;
+  const [a, r] = legs(), today = new Date().toISOString().slice(0, 10);
+  const dates = Object.keys(by).sort();
+  let html = '', wins = {train: 0, flight: 0}, cheapA = null, cheapR = null;
+  for (const d of dates) for (const k of [a, r]) {
+    const p = pick(by[d][k]); if (!p || d < today) continue;
+    if (VIEW === 'best' && by[d][k].winner) wins[by[d][k].winner]++;
+    if (k === a && (!cheapA || p.p < cheapA.p)) cheapA = {...p, d};
+    if (k === r && (!cheapR || p.p < cheapR.p)) cheapR = {...p, d};
+  }
+  if (!dates.length) { document.getElementById('cal').innerHTML = '<div class="card">Nessun dato ancora.</div>'; return; }
+  const first = new Date(dates[0] + 'T12:00'), last = new Date(dates[dates.length - 1] + 'T12:00');
+  for (let y = first.getFullYear(), m = first.getMonth(); y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth()); m === 11 ? (y++, m = 0) : m++) {
+    const f1 = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), off = (f1.getDay() + 6) % 7;
+    let g = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => `<div class="dow">${x}</div>`).join('') + '<div></div>'.repeat(off);
+    for (let dd = 1; dd <= n; dd++) {
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, row = by[iso] || {};
+      const pa = pick(row[a]), pr = pick(row[r]);
+      const best = [pa, pr].filter(Boolean).map(x => x.p);
+      const bg = best.length ? col(Math.min(...best)) : null;
+      const works = [row[a], row[r]].some(c => c && c.status === 'not_yet') && !pa && !pr;
+      const ic = x => x && x.k === 'flight' && VIEW === 'best' ? '<i class="pl">✈</i>' : '';
+      g += `<div class="day ${iso < today ? 'past' : ''} ${works ? 'works' : ''} ${SEL === iso ? 'sel' : ''}" data-d="${iso}" style="${bg ? 'background:' + bg + ';color:#111' : ''}">
+        <b>${dd}${works ? ' 🚧' : ''}</b><span>${pa ? '▲' + Math.round(pa.p) + ic(pa) : ''}</span><span>${pr ? '▼' + Math.round(pr.p) + ic(pr) : ''}</span></div>`;
+    }
+    html += `<div class="card month"><h4>${f1.toLocaleDateString('it-IT', {month: 'long', year: 'numeric'})}</h4><div class="mgrid">${g}</div></div>`;
+  }
+  document.getElementById('cal').innerHTML = html;
+  const nm = k => k === 'out' ? 'Bologna → Zürich' : 'Zürich → Bologna';
+  let sum = `▲ andata ${nm(a)}, ▼ ritorno ${nm(r)}. Tocca un giorno per i dettagli.<br>`;
+  if (cheapA) sum += `Andata più economica: <b>${eur(cheapA.p)}</b> (${new Date(cheapA.d + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}). `;
+  if (cheapR) sum += `Ritorno più economico: <b>${eur(cheapR.p)}</b> (${new Date(cheapR.d + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}).`;
+  const anyFlight = cells.some(c => c.flight && c.flight.price != null);
+  if (!anyFlight) sum += `<br><span class="note">✈ I prezzi dei voli stanno arrivando: per ora il confronto è solo sul treno.</span>`;
+  else if (VIEW === 'best' && wins.flight + wins.train) sum += `<br>Vince il treno ${wins.train} volte, l'aereo ${wins.flight}.`;
+  if (MODE === 'half_fare' && !DATA.swiss_price_known) sum += `<br><span class="note">Metà-prezzo: il prezzo SBB della parte Chiasso⇄Zürich non è ancora disponibile, quindi per ora vedi i prezzi del biglietto EuroCity intero.</span>`;
+  document.getElementById('sum').innerHTML = sum;
+  document.querySelectorAll('.day[data-d]').forEach(el => el.onclick = () => { SEL = el.dataset.d; render(); detail(by[SEL] || {}); });
+  if (SEL) detail(by[SEL] || {});
+}
+
+function legBox(k, c) {
+  let h = `<div class="leg"><div class="h">${legName(k)}</div>`;
+  if (!c) return h + '<div class="note">Nessun dato.</div></div>';
+  const t = c.train && c.train.price != null ? c.train : null, f = c.flight && c.flight.price != null ? c.flight : null;
+  const w = c.winner;
+  if (t) h += `<div class="opt"><span>🚆 ${esc(t.how)}${t.minutes ? ' · ' + hm(t.minutes) : ''}</span><span class="p ${w === 'train' ? 'win' : ''}">${eur(t.price)}</span></div>`;
+  else h += `<div class="note">🚆 ${c.status === 'not_yet' ? '🚧 Trenitalia non vende ancora questo giorno (di solito per lavori): si ricontrolla ogni giorno' : 'non ancora in vendita'}</div>`;
+  if (t && t.beats) h += `<div class="note">con l'abbonamento risparmi ${eur(t.beats - t.price)} sul diretto</div>`;
+  if (c.pass_alt) h += `<div class="note">con l'abbonamento: ${eur(c.pass_alt.price)} (${esc(c.pass_alt.how)}), più caro del diretto</div>`;
+  if (f) h += `<div class="opt"><span>✈ ${esc(f.how)} · ${hm(f.minutes)} porta a porta<br><span class="note">volo ${eur(f.fare)} con bagaglio a mano + navette ${eur(f.extra)}</span></span><span class="p ${w === 'flight' ? 'win' : ''}">${eur(f.price)}</span></div>`;
+  else if (c.flight && c.flight.none) h += '<div class="note">✈ nessun volo diretto</div>';
+  else h += '<div class="note">✈ volo non ancora controllato</div>';
+  return h + '</div>';
+}
+
+function detail(row) {
+  const el = document.getElementById('detail'), [a, r] = legs();
+  el.style.display = 'block';
+  el.innerHTML = `<h3>${new Date(SEL + 'T12:00').toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long'})}<button class="x" aria-label="chiudi">✕</button></h3>${legBox(a, row[a])}${legBox(r, row[r])}`;
+  el.querySelector('.x').onclick = () => { SEL = null; el.style.display = 'none'; render(); };
+}
+
+for (const [id, set] of [['segFrom', v => FROM = v], ['segMode', v => MODE = v], ['segView', v => VIEW = v]])
+  document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { set(b.dataset.v); save(); render(); });
+
+fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
+  DATA = d;
+  document.getElementById('foot').textContent = `Prezzi aggiornati il ${new Date(d.generated).toLocaleString('it-IT', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} · si aggiornano da soli ogni giorno · treno: Trenitalia (EuroCity), aereo: Google Voli con bagaglio a mano.`;
+  render();
+}).catch(() => document.getElementById('cal').innerHTML = '<div class="card">Non riesco a caricare i prezzi: controlla la connessione.</div>');
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
