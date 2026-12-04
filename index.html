@@ -65,7 +65,9 @@ footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
 <main>
   <div class="card">
     <p class="lbl">Parto da</p>
-    <div class="seg" id="segFrom"><button data-v="zh">Zürich</button><button data-v="bo">Bologna</button></div>
+    <div class="seg" id="segFrom"><button data-v="zh">Zürich</button><button data-v="bo">Italia</button></div>
+    <p class="lbl">Stazione in Italia</p>
+    <div class="seg" id="segHome"><button data-v="bo">Bologna</button><button data-v="re">Reggio Emilia</button></div>
     <p class="lbl">Abbonamento svizzero</p>
     <div class="seg" id="segMode"><button data-v="none">Nessuno</button><button data-v="half_fare">Metà-prezzo</button><button data-v="ga">AG / GA</button></div>
     <p class="lbl">Età del viaggiatore <span class="note">(sconti FrecciaYOUNG sotto i 30, FrecciaSENIOR dai 60, sui Frecciarossa Bologna⇄Milano)</span></p>
@@ -89,8 +91,8 @@ const FL = {
   ch: '<svg class="flag" viewBox="0 0 32 32" style="width:16px;height:16px"><rect width="32" height="32" fill="#da291c"/><rect x="13" y="6" width="6" height="20" fill="#fff"/><rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>'
 };
 const st = JSON.parse(localStorage.getItem('portus-share') || '{}');
-let FROM = st.from || 'zh', MODE = st.mode || 'none', VIEW = st.view || 'best', AGE = st.age || '', DATA = null, SEL = null;
-const save = () => localStorage.setItem('portus-share', JSON.stringify({from: FROM, mode: MODE, view: VIEW, age: AGE}));
+let FROM = st.from || 'zh', MODE = st.mode || 'none', VIEW = st.view || 'best', AGE = st.age || '', HOME = st.home || 'bo', DATA = null, SEL = null;
+const save = () => localStorage.setItem('portus-share', JSON.stringify({from: FROM, mode: MODE, view: VIEW, age: AGE, home: HOME}));
 const ageGroup = () => !AGE ? 'adult' : +AGE < 30 ? 'young' : +AGE >= 60 ? 'senior' : 'adult';
 const eur = v => v == null ? '–' : v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 const hm = m => m ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : '';
@@ -98,7 +100,8 @@ const col = p => p == null ? null : p <= 30 ? '#2f9e44' : p <= 45 ? '#8fc95b' : 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 // dati: 'out' = Bologna→Zürich, 'ret' = Zürich→Bologna. Per chi parte da Zurigo l'andata è 'ret'.
 const legs = () => FROM === 'zh' ? ['ret', 'out'] : ['out', 'ret'];
-const legName = k => k === 'out' ? `${FL.it} Bologna → ${FL.ch} Zürich` : `${FL.ch} Zürich → ${FL.it} Bologna`;
+const CITY = () => HOME === 're' ? 'Reggio Emilia' : 'Bologna';
+const legName = k => k === 'out' ? `${FL.it} ${CITY()} → ${FL.ch} Zürich` : `${FL.ch} Zürich → ${FL.it} ${CITY()}`;
 
 function pick(c) {
   if (!c) return null;
@@ -111,13 +114,13 @@ function pick(c) {
 }
 
 function render() {
-  for (const [id, v] of [['segFrom', FROM], ['segMode', MODE], ['segView', VIEW]])
+  for (const [id, v] of [['segFrom', FROM], ['segMode', MODE], ['segView', VIEW], ['segHome', HOME]])
     document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    document.getElementById('routeTxt').textContent = FROM === 'zh' ? 'Zürich — Bologna' : 'Bologna — Zürich';
+    document.getElementById('routeTxt').textContent = FROM === 'zh' ? `Zürich — ${CITY()}` : `${CITY()} — Zürich`;
   if (!DATA) return;
-  const cells = DATA.modes[MODE] || [], by = {};
+  const cells = (HOME === 're' ? DATA.re : DATA.modes[MODE]) || [], by = {};
   for (const c of cells) (by[c.date] ||= {})[c.dir] = c;
-  const g = ageGroup(), diff = g !== 'adult' && DATA.age_diff ? (DATA.age_diff[g] || {})[MODE] || [] : [];
+  const g = ageGroup(), diff = HOME !== 're' && g !== 'adult' && DATA.age_diff ? (DATA.age_diff[g] || {})[MODE] || [] : [];
   for (const c of diff) (by[c.date] ||= {})[c.dir] = c;
   const why = 'per ora nessun giorno cambia: lo sconto vale solo sui Frecciarossa del cambio a Milano, e l\'EuroCity diretto (che non ha sconti per età) costa comunque meno';
   document.getElementById('ageNote').textContent = g === 'young' ? `✓ FrecciaYOUNG (con CartaFRECCIA gratuita): ${diff.length ? 'più economici ' + diff.length + ' giorni-tratta' : why}` :
@@ -149,8 +152,9 @@ function render() {
     html += `<div class="card month"><h4>${f1.toLocaleDateString('it-IT', {month: 'long', year: 'numeric'})}</h4><div class="mgrid">${g}</div></div>`;
   }
   document.getElementById('cal').innerHTML = html;
-  const nm = k => k === 'out' ? 'Bologna → Zürich' : 'Zürich → Bologna';
+  const nm = k => k === 'out' ? `${CITY()} → Zürich` : `Zürich → ${CITY()}`;
   let sum = `▲ andata ${nm(a)}, ▼ ritorno ${nm(r)}. Tocca un giorno per i dettagli.<br>`;
+  if (HOME === 're') sum += '<span class="note">Da Reggio Emilia: biglietto unico Trenitalia, quasi sempre con cambio a Milano (Frecciarossa o regionale + EuroCity), a volte un EuroCity diretto. Prezzi pieni: abbonamento svizzero, età, bus e rivendite valgono solo per Bologna. Volo sempre da Bologna.</span><br>';
   if (cheapA) sum += `Andata più economica: <b>${eur(cheapA.p)}</b> (${new Date(cheapA.d + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}). `;
   if (cheapR) sum += `Ritorno più economico: <b>${eur(cheapR.p)}</b> (${new Date(cheapR.d + 'T12:00').toLocaleDateString('it-IT', {day: 'numeric', month: 'short'})}).`;
   const anyFlight = cells.some(c => c.flight && c.flight.price != null);
@@ -199,10 +203,10 @@ function detail(row) {
   el.querySelector('.x').onclick = () => { SEL = null; el.style.display = 'none'; render(); };
 }
 
-for (const [id, set] of [['segFrom', v => FROM = v], ['segMode', v => MODE = v], ['segView', v => VIEW = v]])
+for (const [id, set] of [['segFrom', v => FROM = v], ['segMode', v => MODE = v], ['segView', v => VIEW = v], ['segHome', v => HOME = v]])
   document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { set(b.dataset.v); save(); render(); });
 
-const TPL = '6b0544eca6';
+const TPL = 'ffc6df0575';
 fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   if (d.tpl && d.tpl !== TPL && sessionStorage.getItem('floo-reload') !== d.tpl) {
     sessionStorage.setItem('floo-reload', d.tpl);   // pagina vecchia in cache: ricarico la nuova
