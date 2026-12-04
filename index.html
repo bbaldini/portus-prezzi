@@ -25,6 +25,7 @@ header .sub{opacity:.85;font-size:13px;margin-top:2px}
 main{max-width:1100px;margin:-32px auto 0;padding:0 12px 40px}
 .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
 .lbl{font-size:12px;color:var(--mut);margin:0 0 5px}
+.agerow{display:flex;align-items:center;gap:10px;margin-bottom:10px}.agerow input{width:80px;font:inherit;font-size:16px;padding:7px 10px;border:1px solid #ccc;border-radius:10px}
 .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
 .seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
@@ -67,6 +68,8 @@ footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
     <div class="seg" id="segFrom"><button data-v="zh">Zürich</button><button data-v="bo">Bologna</button></div>
     <p class="lbl">Abbonamento svizzero</p>
     <div class="seg" id="segMode"><button data-v="none">Nessuno</button><button data-v="half_fare">Metà-prezzo</button><button data-v="ga">AG / GA</button></div>
+    <p class="lbl">Età del viaggiatore <span class="note">(sconti FrecciaYOUNG sotto i 30, FrecciaSENIOR dai 60, sui Frecciarossa Bologna⇄Milano)</span></p>
+    <div class="agerow"><input id="age" type="number" min="1" max="110" inputmode="numeric" placeholder="es. 32"><span class="note" id="ageNote"></span></div>
     <p class="lbl">Mostra</p>
     <div class="seg" id="segView"><button data-v="best">🏆 Il migliore</button><button data-v="train">🚆 Treno</button><button data-v="flight">✈ Aereo</button><button data-v="bus">🚌 Bus</button></div>
     <div class="sum" id="sum"></div>
@@ -86,8 +89,9 @@ const FL = {
   ch: '<svg class="flag" viewBox="0 0 32 32" style="width:16px;height:16px"><rect width="32" height="32" fill="#da291c"/><rect x="13" y="6" width="6" height="20" fill="#fff"/><rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>'
 };
 const st = JSON.parse(localStorage.getItem('portus-share') || '{}');
-let FROM = st.from || 'zh', MODE = st.mode || 'none', VIEW = st.view || 'best', DATA = null, SEL = null;
-const save = () => localStorage.setItem('portus-share', JSON.stringify({from: FROM, mode: MODE, view: VIEW}));
+let FROM = st.from || 'zh', MODE = st.mode || 'none', VIEW = st.view || 'best', AGE = st.age || '', DATA = null, SEL = null;
+const save = () => localStorage.setItem('portus-share', JSON.stringify({from: FROM, mode: MODE, view: VIEW, age: AGE}));
+const ageGroup = () => !AGE ? 'adult' : +AGE < 30 ? 'young' : +AGE >= 60 ? 'senior' : 'adult';
 const eur = v => v == null ? '–' : v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 const hm = m => m ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : '';
 const col = p => p == null ? null : p <= 30 ? '#2f9e44' : p <= 45 ? '#8fc95b' : p <= 60 ? '#e9c046' : p <= 90 ? '#e8874a' : '#d65151';
@@ -113,6 +117,10 @@ function render() {
   if (!DATA) return;
   const cells = DATA.modes[MODE] || [], by = {};
   for (const c of cells) (by[c.date] ||= {})[c.dir] = c;
+  const g = ageGroup(), diff = g !== 'adult' && DATA.age_diff ? (DATA.age_diff[g] || {})[MODE] || [] : [];
+  for (const c of diff) (by[c.date] ||= {})[c.dir] = c;
+  document.getElementById('ageNote').textContent = g === 'young' ? `FrecciaYOUNG attiva: cambia ${diff.length} prezzi (serve la CartaFRECCIA, gratuita)` :
+    g === 'senior' ? `FrecciaSENIOR attiva: cambia ${diff.length} prezzi (serve la CartaFRECCIA, gratuita)` : AGE ? 'nessuno sconto età: prezzi pieni' : '';
   const [a, r] = legs(), today = new Date().toISOString().slice(0, 10);
   const dates = Object.keys(by).sort();
   let html = '', wins = {train: 0, flight: 0}, cheapA = null, cheapR = null;
@@ -198,6 +206,9 @@ fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   document.getElementById('foot').textContent = `Prezzi aggiornati il ${new Date(d.generated).toLocaleString('it-IT', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} · si aggiornano da soli ogni giorno · treno: Trenitalia (EuroCity), aereo: Google Voli con bagaglio a mano.`;
   render();
 }).catch(() => document.getElementById('cal').innerHTML = '<div class="card">Non riesco a caricare i prezzi: controlla la connessione.</div>');
+const ageEl = document.getElementById('age');
+ageEl.value = AGE;
+ageEl.oninput = () => { AGE = ageEl.value.trim(); save(); render(); };
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
