@@ -52,6 +52,7 @@ main{max-width:1100px;margin:-32px auto 0;padding:0 12px 40px}
 .note{font-size:12.5px;color:var(--mut)}
 footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
 .install{display:none}
+.tlink{display:inline-block;margin:4px 6px 0 0;padding:3px 9px;border-radius:999px;background:#fff0ef;border:1px solid #e8b4ae;color:#a3231a;font-size:12.5px;text-decoration:none;white-space:nowrap}.tlink:hover{background:#ffe1de}
 </style>
 </head>
 <body>
@@ -67,12 +68,12 @@ footer{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
     <p class="lbl">Abbonamento svizzero</p>
     <div class="seg" id="segMode"><button data-v="none">Nessuno</button><button data-v="half_fare">Metà-prezzo</button><button data-v="ga">AG / GA</button></div>
     <p class="lbl">Mostra</p>
-    <div class="seg" id="segView"><button data-v="best">🏆 Il migliore</button><button data-v="train">🚆 Treno</button><button data-v="flight">✈ Aereo</button></div>
+    <div class="seg" id="segView"><button data-v="best">🏆 Il migliore</button><button data-v="train">🚆 Treno</button><button data-v="flight">✈ Aereo</button><button data-v="bus">🚌 Bus</button></div>
     <div class="sum" id="sum"></div>
     <div class="legend">
       <span><i style="background:#2f9e44"></i>≤ 30 €</span><span><i style="background:#8fc95b"></i>≤ 45 €</span><span><i style="background:#e9c046"></i>≤ 60 €</span>
       <span><i style="background:#e8874a"></i>≤ 90 €</span><span><i style="background:#d65151"></i>&gt; 90 €</span><span><i style="background:var(--chip)"></i>non ancora in vendita</span>
-      <span>🚧 vendita bloccata (lavori)</span><span>✈ = conviene l'aereo</span>
+      <span>🚧 vendita bloccata (lavori)</span><span>✈ / 🚌 = conviene l'aereo / il bus</span>
     </div>
   </div>
   <div class="cal" id="cal"></div>
@@ -100,7 +101,8 @@ function pick(c) {
   const t = c.train && c.train.price != null ? c.train : null, f = c.flight && c.flight.price != null ? c.flight : null;
   if (VIEW === 'train') return t ? {p: t.price, k: 'train'} : null;
   if (VIEW === 'flight') return f ? {p: f.price, k: 'flight'} : null;
-  const w = c.winner && c[c.winner] && c[c.winner].price != null ? c.winner : (t ? 'train' : f ? 'flight' : null);
+  if (VIEW === 'bus') return c.bus && c.bus.price != null ? {p: c.bus.price, k: 'bus'} : null;
+  const w = c.winner && c[c.winner] && c[c.winner].price != null ? c.winner : (t ? 'train' : f ? 'flight' : c.bus ? 'bus' : null);
   return w ? {p: c[w].price, k: w} : null;
 }
 
@@ -131,7 +133,7 @@ function render() {
       const best = [pa, pr].filter(Boolean).map(x => x.p);
       const bg = best.length ? col(Math.min(...best)) : null;
       const works = [row[a], row[r]].some(c => c && c.status === 'not_yet') && !pa && !pr;
-      const ic = x => x && x.k === 'flight' && VIEW === 'best' ? '<i class="pl">✈</i>' : '';
+      const ic = x => VIEW !== 'best' || !x ? '' : x.k === 'flight' ? '<i class="pl">✈</i>' : x.k === 'bus' ? '<i class="pl">🚌</i>' : '';
       g += `<div class="day ${iso < today ? 'past' : ''} ${works ? 'works' : ''} ${SEL === iso ? 'sel' : ''}" data-d="${iso}" style="${bg ? 'background:' + bg + ';color:#111' : ''}">
         <b>${dd}${works ? ' 🚧' : ''}</b><span>${pa ? '▲' + Math.round(pa.p) + ic(pa) : ''}</span><span>${pr ? '▼' + Math.round(pr.p) + ic(pr) : ''}</span></div>`;
     }
@@ -160,18 +162,23 @@ function render() {
   if (SEL) detail(by[SEL] || {});
 }
 
+function segLinks(o) {
+  const ic = {trenitalia: '🎫 Trenitalia', sbb: '🇨🇭 SBB', flixbus: '🚌 FlixBus', trovaunposto: '🎟 Trovaunposto'};
+  return (o && o.segs || []).map(x => `<a class="tlink" href="${esc(x.url)}" target="_blank" rel="noopener">${ic[x.shop] || '🎫'} · ${esc(x.label)} ↗</a>`).join('');
+}
 function legBox(k, c) {
   let h = `<div class="leg"><div class="h">${legName(k)}</div>`;
   if (!c) return h + '<div class="note">Nessun dato.</div></div>';
   const t = c.train && c.train.price != null ? c.train : null, f = c.flight && c.flight.price != null ? c.flight : null;
   const w = c.winner;
-  if (t) h += `<div class="opt"><span>🚆 ${esc(t.how)}${t.minutes ? ' · ' + hm(t.minutes) : ''}</span><span class="p ${w === 'train' ? 'win' : ''}">${eur(t.price)}</span></div>`;
+  if (t) h += `<div class="opt"><span>🚆 ${esc(t.how)}${t.minutes ? ' · ' + hm(t.minutes) : ''}<br>${segLinks(t)}</span><span class="p ${w === 'train' ? 'win' : ''}">${eur(t.price)}</span></div>`;
   else h += `<div class="note">🚆 ${c.status === 'not_yet' ? '🚧 Trenitalia non vende ancora questo giorno (di solito per lavori): si ricontrolla ogni giorno' : 'non ancora in vendita'}</div>`;
   if (t && t.beats) h += `<div class="note">con l'abbonamento risparmi ${eur(t.beats - t.price)} sul diretto</div>`;
   if (c.pass_alt) h += `<div class="note">con l'abbonamento: ${eur(c.pass_alt.price)} (${esc(c.pass_alt.how)}), più caro del diretto</div>`;
   if (f) h += `<div class="opt"><span>✈ ${esc(f.how)} · ${hm(f.minutes)} porta a porta<br><span class="note">volo con bagaglio a mano${f.extra ? ' + trasferimenti ' + eur(f.extra) : ', aeroporti in auto'}</span></span><span class="p ${w === 'flight' ? 'win' : ''}">${eur(f.price)}</span></div>`;
   else if (c.flight && c.flight.none) h += '<div class="note">✈ nessun volo diretto</div>';
   else h += '<div class="note">✈ volo non ancora controllato</div>';
+  if (c.bus) h += `<div class="opt"><span>🚌 ${esc(c.bus.how)} · ${hm(c.bus.minutes)}<br><span class="note">borsone in stiva incluso</span><br>${segLinks(c.bus)}</span><span class="p ${w === 'bus' ? 'win' : ''}">${eur(c.bus.price)}</span></div>`;
   if (c.resale) h += `<div class="opt"><span>🎟 Trovaunposto: ${c.resale.n} bigliett${c.resale.n > 1 ? 'i' : 'o'} rivendut${c.resale.n > 1 ? 'i' : 'o'}<br><span class="note">${esc(c.resale.how)} · controlla il cambio nominativo</span></span><span class="p"><a href="${esc(DATA.tup_url[k].replace('DATE', SEL))}" target="_blank" rel="noopener">da ${eur(c.resale.price)}</a></span></div>`;
   return h + '</div>';
 }
