@@ -119,11 +119,12 @@ function render() {
   for (const c of cells) (by[c.date] ||= {})[c.dir] = c;
   const g = ageGroup(), diff = g !== 'adult' && DATA.age_diff ? (DATA.age_diff[g] || {})[MODE] || [] : [];
   for (const c of diff) (by[c.date] ||= {})[c.dir] = c;
-  document.getElementById('ageNote').textContent = g === 'young' ? `FrecciaYOUNG attiva: cambia ${diff.length} prezzi (serve la CartaFRECCIA, gratuita)` :
-    g === 'senior' ? `FrecciaSENIOR attiva: cambia ${diff.length} prezzi (serve la CartaFRECCIA, gratuita)` : AGE ? 'nessuno sconto età: prezzi pieni' : '';
+  const why = 'per ora nessun giorno cambia: lo sconto vale solo sui Frecciarossa del cambio a Milano, e l\'EuroCity diretto (che non ha sconti per età) costa comunque meno';
+  document.getElementById('ageNote').textContent = g === 'young' ? `✓ FrecciaYOUNG (con CartaFRECCIA gratuita): ${diff.length ? 'più economici ' + diff.length + ' giorni-tratta' : why}` :
+    g === 'senior' ? `✓ FrecciaSENIOR (con CartaFRECCIA gratuita): ${diff.length ? 'più economici ' + diff.length + ' giorni-tratta' : why}` : AGE ? `✓ ${AGE} anni: nessuno sconto per età, prezzi normali` : 'scrivi l\'età per gli sconti giovani/senior';
   const [a, r] = legs(), today = new Date().toISOString().slice(0, 10);
   const dates = Object.keys(by).sort();
-  let html = '', wins = {train: 0, flight: 0}, cheapA = null, cheapR = null;
+  let html = '', wins = {train: 0, flight: 0, bus: 0}, cheapA = null, cheapR = null;
   for (const d of dates) for (const k of [a, r]) {
     const p = pick(by[d][k]); if (!p || d < today) continue;
     if (VIEW === 'best' && by[d][k].winner) wins[by[d][k].winner]++;
@@ -161,7 +162,7 @@ function render() {
   }
   const nRes = cells.filter(c => c.resale && c.date >= today).length;
   if (nRes) sum += `<br>🎟 In ${nRes} giorni ci sono biglietti rivenduti su Trovaunposto (tocca il giorno per vederli).`;
-  if (VIEW === 'best' && wins.flight + wins.train) sum += `<br>Vince il treno ${wins.train} volte, l'aereo ${wins.flight}.`;
+  if (VIEW === 'best' && wins.flight + wins.train + wins.bus) sum += `<br>Vince il treno ${wins.train} volte, il bus ${wins.bus}, l'aereo ${wins.flight}.`;
   if (MODE === 'half_fare' && !DATA.swiss_price_known) sum += `<br><span class="note">Metà-prezzo: il prezzo SBB della parte Chiasso⇄Zürich non è ancora disponibile, quindi per ora vedi i prezzi del biglietto EuroCity intero.</span>`;
   document.getElementById('sum').innerHTML = sum;
   const gf = document.getElementById('goFlight');
@@ -201,7 +202,13 @@ function detail(row) {
 for (const [id, set] of [['segFrom', v => FROM = v], ['segMode', v => MODE = v], ['segView', v => VIEW = v]])
   document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { set(b.dataset.v); save(); render(); });
 
+const TPL = '6b0544eca6';
 fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
+  if (d.tpl && d.tpl !== TPL && sessionStorage.getItem('floo-reload') !== d.tpl) {
+    sessionStorage.setItem('floo-reload', d.tpl);   // pagina vecchia in cache: ricarico la nuova
+    location.replace(location.pathname + '?v=' + d.tpl);
+    return;
+  }
   DATA = d;
   document.getElementById('foot').textContent = `Prezzi aggiornati il ${new Date(d.generated).toLocaleString('it-IT', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} · si aggiornano da soli ogni giorno · treno: Trenitalia (EuroCity), aereo: Google Voli con bagaglio a mano.`;
   render();
